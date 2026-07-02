@@ -225,11 +225,13 @@ function logout(){
   showLogin(true);
 }
 
+const ROUTER_HOST = 'https://hgk09hr1yms.sn.mynetname.net:8443';
+
 async function rest(path, opts){
   const headers = Object.assign({'Content-Type':'application/json'}, (opts && opts.headers) || {});
   const auth = authHeader();
   if(auth) headers['Authorization'] = auth;
-  const res = await fetch('/rest/' + path, Object.assign({}, opts, {headers}));
+  const res = await fetch(ROUTER_HOST + '/rest/' + path, Object.assign({}, opts, {headers}));
   if(res.status === 401){
     showLogin(true);
     document.getElementById('loginError').style.display = 'block';
