@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PS4 Time</title>
+<style>
+  :root{
+    --bg:#161b22;
+    --panel:#1f2630;
+    --line:#2a323d;
+    --text:#e8edf3;
+    --muted:#8a96a3;
+    --ok:#2dd4bf;
+    --warn:#f5a623;
+    --blocked:#ef4444;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 48px;
+  }
+  .wrap{width:100%;max-width:420px;}
+  h1{
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:center;
+    margin:0 0 18px;
+  }
+  .clock{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:28px 20px 22px;
+    text-align:center;
+    margin-bottom:14px;
+  }
+  .clock .num{
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:58px;
+    font-weight:600;
+    line-height:1;
+    letter-spacing:-.01em;
+  }
+  .clock .num.warn{color:var(--warn);}
+  .clock .num.blocked{color:var(--blocked);}
+  .clock .num.ok{color:var(--ok);}
+  .clock .sub{
+    margin-top:6px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .status-pill{
+    display:inline-block;
+    margin-top:14px;
+    padding:5px 14px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+  }
+  .status-pill.ok{background:rgba(45,212,191,.15);color:var(--ok);}
+  .status-pill.blocked{background:rgba(239,68,68,.15);color:var(--blocked);}
+  .status-pill.locked{background:rgba(245,166,35,.15);color:var(--warn);}
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  button{
+    font-family:inherit;
+    border:none;
+    border-radius:14px;
+    padding:16px 8px;
+    font-size:15px;
+    font-weight:600;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button:active{transform:scale(.97);}
+  .btn-add{background:var(--panel);border:1px solid var(--line);color:var(--text);}
+  .btn-add small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+  .btn-lock{background:rgba(239,68,68,.12);color:var(--blocked);}
+  .btn-unlock{background:rgba(45,212,191,.12);color:var(--ok);}
+  .section-title{
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 10px 2px;
+  }
+  .history{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:16px;
+  }
+  .day{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:6px 0;
+    font-size:13px;
+  }
+  .day .label{width:78px;color:var(--muted);flex-shrink:0;}
+  .day .bar-bg{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden;}
+  .day .bar-fg{height:100%;background:var(--ok);border-radius:6px;}
+  .day .bar-fg.high{background:var(--warn);}
+  .day .mins{width:48px;text-align:right;color:var(--muted);flex-shrink:0;}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:8px 0;}
+  .footer-note{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:18px;
+  }
+  .footer-note a{color:var(--muted);}
+
+  /* login overlay */
+  #login{
+    position:fixed;inset:0;background:var(--bg);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;z-index:10;
+  }
+  #login.hidden{display:none;}
+  .login-card{
+    width:100%;max-width:340px;
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:18px;padding:26px 22px;
+  }
+  .login-card h2{font-size:16px;margin:0 0 4px;}
+  .login-card p{font-size:13px;color:var(--muted);margin:0 0 18px;}
+  .login-card input{
+    width:100%;padding:13px 14px;margin-bottom:10px;
+    border-radius:10px;border:1px solid var(--line);
+    background:var(--bg);color:var(--text);font-size:15px;
+  }
+  .login-card button{width:100%;background:var(--ok);color:#0b1410;padding:14px;border-radius:10px;}
+  .login-error{color:var(--blocked);font-size:13px;margin-top:8px;display:none;}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <h2>PS4 Time Control</h2>
+    <p>Sign in with the router account for this panel.</p>
+    <input id="loginUser" type="text" placeholder="Username" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
+    <button onclick="doLogin()">Sign in</button>
+    <div class="login-error" id="loginError">Sign in failed. Check the username and password.</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>PS4 Time Control</h1>
+
+  <div class="clock">
+    <div class="num" id="remainingNum">--</div>
+    <div class="sub" id="remainingSub">minutes left today</div>
+    <div id="statusPill" class="status-pill ok">Loading</div>
+  </div>
+
+  <div class="section-title">Add time</div>
+  <div class="grid">
+    <button class="btn-add" onclick="runAction('ps4-add15', this)">+15<small>min</small></button>
+    <button class="btn-add" onclick="runAction('ps4-add30', this)">+30<small>min</small></button>
+    <button class="btn-add" onclick="runAction('ps4-add60', this)">+1<small>hour</small></button>
+  </div>
+
+  <div class="row2">
+    <button class="btn-lock" onclick="runAction('ps4-lock', this)">Lock now</button>
+    <button class="btn-unlock" onclick="runAction('ps4-unlock', this)">Unlock</button>
+  </div>
+
+  <div class="section-title">Last 14 days</div>
+  <div class="history" id="historyBox">
+    <div class="empty">Loading history…</div>
+  </div>
+
+  <div class="footer-note">Updates every 30s · <a href="#" onclick="logout();return false;">Sign out</a></div>
+</div>
+
+<script>
+const DAILY_BUDGET_FALLBACK = 240; // used only if ps4BaseBudget isn't readable yet
+
+function authHeader(){
+  const u = sessionStorage.getItem('ps4u');
+  const p = sessionStorage.getItem('ps4p');
+  if(!u) return null;
+  return 'Basic ' + btoa(u + ':' + p);
+}
+
+function showLogin(show){
+  document.getElementById('login').classList.toggle('hidden', !show);
+}
+
+function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if(!u){ return; }
+  sessionStorage.setItem('ps4u', u);
+  sessionStorage.setItem('ps4p', p);
+  document.getElementById('loginError').style.display = 'none';
+  refresh();
+}
+
+function logout(){
+  sessionStorage.removeItem('ps4u');
+  sessionStorage.removeItem('ps4p');
+  showLogin(true);
+}
+
+async function rest(path, opts){
+  const headers = Object.assign({'Content-Type':'application/json'}, (opts && opts.headers) || {});
+  const auth = authHeader();
+  if(auth) headers['Authorization'] = auth;
+  const res = await fetch('/rest/' + path, Object.assign({}, opts, {headers}));
+  if(res.status === 401){
+    showLogin(true);
+    document.getElementById('loginError').style.display = 'block';
+    throw new Error('unauthorized');
+  }
+  if(!res.ok){
+    throw new Error('request failed: ' + res.status);
+  }
+  return res.json();
+}
+
+async function runAction(scriptName, btn){
+  if(btn){ btn.disabled = true; }
+  try{
+    const list = await rest('system/script?name=' + encodeURIComponent(scriptName));
+    if(!list.length){ throw new Error('script not found: ' + scriptName); }
+    const id = list[0]['.id'];
+    await rest('system/script/run', {method:'POST', body: JSON.stringify({'.id': id})});
+    await refresh();
+  }catch(e){
+    console.error(e);
+  }finally{
+    if(btn){ btn.disabled = false; }
+  }
+}
+
+function renderHistory(historyStr, baseBudget){
+  const box = document.getElementById('historyBox');
+  if(!historyStr){
+    box.innerHTML = '<div class="empty">No history yet</div>';
+    return;
+  }
+  const entries = historyStr.split(',').map(e => {
+    const [date, mins] = e.split('=');
+    return {date, mins: parseInt(mins, 10) || 0};
+  }).reverse().slice(0, 14);
+
+  box.innerHTML = entries.map(e => {
+    const pct = Math.min(100, Math.round((e.mins / baseBudget) * 100));
+    const high = e.mins >= baseBudget ? ' high' : '';
+    return `<div class="day">
+      <div class="label">${e.date}</div>
+      <div class="bar-bg"><div class="bar-fg${high}" style="width:${pct}%"></div></div>
+      <div class="mins">${e.mins}m</div>
+    </div>`;
+  }).join('');
+}
+
+async function refresh(){
+  if(!authHeader()){ showLogin(true); return; }
+  try{
+    const rows = await rest('ip/firewall/address-list?list=ps4-status');
+    showLogin(false);
+
+    if(!rows.length){ throw new Error('status entry not found yet'); }
+    const status = JSON.parse(rows[0].comment);
+
+    const remaining = parseInt(status.remaining, 10) || 0;
+    const used = parseInt(status.used, 10) || 0;
+    const blocked = status.blocked === 'yes';
+    const manualLock = status.manualLock === 'yes';
+    const baseBudget = parseInt(status.baseBudget, 10) || DAILY_BUDGET_FALLBACK;
+    const history = status.history || '';
+
+    const numEl = document.getElementById('remainingNum');
+    numEl.textContent = remaining;
+    numEl.className = 'num ' + (blocked ? 'blocked' : (remaining <= 30 ? 'warn' : 'ok'));
+
+    document.getElementById('remainingSub').textContent =
+      `minutes left today · ${used}m used`;
+
+    const pill = document.getElementById('statusPill');
+    if(manualLock){
+      pill.textContent = 'Locked by parent';
+      pill.className = 'status-pill locked';
+    } else if(blocked){
+      pill.textContent = 'Blocked — time used up';
+      pill.className = 'status-pill blocked';
+    } else {
+      pill.textContent = 'Online';
+      pill.className = 'status-pill ok';
+    }
+
+    renderHistory(history, baseBudget);
+  }catch(e){
+    console.error(e);
+  }
+}
+
+// restore session if already signed in this browser tab
+if(authHeader()){ showLogin(false); }
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
